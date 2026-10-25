@@ -100,6 +100,7 @@ async function detectBackend(){
 
 // ======================================================================= help bubbles (ⓘ)
 const HELP={
+  dxfPick:'Open an existing DXF cut file instead of a picture. Its shapes become the cuts directly (nothing is re-traced), at the real size from the file: $INSUNITS is respected, and a file without units is read as inches. You can then select, erase, edit, merge, add tabs, frames or table passes and download it again. Arcs and curves are turned into fine polylines (within 0.0005 in). You can also just drop a .dxf anywhere on the page.',
   resetDefaults:'Puts every setting back to how the app starts (inches, 10 in wide, threshold 128 …). The picture stays loaded and is re-traced. Contour edits are discarded; zones, crop and drawn areas are kept.',
   autoUpd:'When a new build is published, reload automatically, but only while no image is open, so you never lose work. Otherwise a banner asks you.',
   winAutoUpd:'Windows app only: check GitHub for a new release when the app starts and install it before opening. Your history and Python environment are kept.',
@@ -189,6 +190,7 @@ function resetDefaults(skipConfirm){
   curUnit='mm'; applyUnitDefaults('in'); tblLoad(); $('mergeTol').value=0.01; $('mergeTol').dataset.last='0.01';
   refreshDependents(); S.vb=null; zoomUser=false;
   if(window.I2D_FOLD) I2D_FOLD.reset();
+  if(S.vec&&window.I2D_IMPORT) I2D_IMPORT.applyScale();      // an imported DXF stays at its real (1:1) size
   syncSize(); if(S.gray) retrace(false); else renderAll();
   setStatus('Settings reset to defaults'+(S.gray?' · re-tracing the image':''));
   return true;

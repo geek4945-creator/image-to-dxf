@@ -26,14 +26,14 @@ function traceGray(){                       // source pixels for tracing (option
 // image-derived state (reset when an image is loaded or cleared)
 function resetState(){
   Object.assign(S,{paths:[],items:[],selected:new Set(),cells:new Set(),areas:[],areaN:0,zones:[],zoneN:0,zsel:null,tabbed:new Set(),crop:null,cropSel:null,
-    mask:null,maskURL:null,hl:null,drag:null,edit:null,plan:null,info:null,undo:[],redo:[],edits:0,rs:null,sec:null,lines:[],vb:null});
+    mask:null,maskURL:null,hl:null,drag:null,edit:null,plan:null,info:null,undo:[],redo:[],edits:0,rs:null,sec:null,lines:[],vb:null,vec:null});
 }
 function revokeImageURLs(){ [S.fullURL,S.cropURL].forEach(u=>{ if(u) URL.revokeObjectURL(u); }); S.fullURL=S.cropURL=S.imgURL=null; }
 
 // ---------- sources
 document.querySelectorAll('#srcTabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('#srcTabs button').forEach(x=>x.classList.toggle('on',x===b));
-  ['file','url','cam'].forEach(t=>$('tab-'+t).hidden=(t!==b.dataset.tab));
+  document.querySelectorAll('#srcTabs button').forEach(x=>$('tab-'+x.dataset.tab).hidden=(x!==b));
   if(b.dataset.tab!=='cam') camStop();
 });
 const T=window.I2D_TRACE, D=window.I2D_DXF;
@@ -50,6 +50,7 @@ async function grayURL(gray,w,h){
   return URL.createObjectURL(await new Promise(res=>gc.toBlob(res,'image/png')));
 }
 async function loadBlob(b){
+  if(window.I2D_IMPORT&&await I2D_IMPORT.isDxf(b)) return I2D_IMPORT.load(b);      // existing DXF cut file -> vector import (dxfimport.js)
   const tok=++S.loadTok;
   const img=await decodeBlob(b); const w0=img.width||img.naturalWidth, h0=img.height||img.naturalHeight;
   if(!w0||!h0) throw new Error(BADFMT);
@@ -60,6 +61,7 @@ async function loadBlob(b){
   const url=await grayURL(r.gray,r.w,r.h);
   if(tok!==S.loadTok){ URL.revokeObjectURL(url); return; }      // cleared / replaced while decoding
   revokeImageURLs(); resetState();
+  if(window.I2D_IMPORT) I2D_IMPORT.restoreSize();               // after a DXF import: the user's own size settings come back
   Object.assign(S,{id:'img'+(++S.seq),gray:r.gray,W:r.w,H:r.h,fullGray:r.gray,fullW:r.w,fullH:r.h,fullURL:url,imgURL:url});
   $('empty').style.display='none'; $('svg').style.display='block';
   syncSize(); renderCrop();
@@ -120,6 +122,7 @@ function clearImage(){
   ['fileIn','phoneIn'].forEach(k=>{ $(k).value=''; });
   $('svg').innerHTML=''; $('svg').style.display='none'; $('empty').style.display='';
   lastFile=null; $('share').hidden=true; $('info').textContent=''; $('dxfCheck').textContent=''; window.__lastExport=null;
+  if(window.I2D_IMPORT) I2D_IMPORT.restoreSize();
   syncSize(); renderAll(); setStatus('Image cleared. Load an image to begin');
 }
 $('clearImg').onclick=clearImage;
@@ -128,7 +131,7 @@ $('clearImg').onclick=clearImage;
 let timer=null;
 function schedule(){ clearTimeout(timer); timer=setTimeout(()=>retrace(false),150); }
 async function retrace(first){
-  if(!S.gray) return; const seq=++S.seq; setStatus('Tracing…');
+  if(!S.gray) return; if(S.vec) return vecRetrace(first); const seq=++S.seq; setStatus('Tracing…');
   await new Promise(r=>setTimeout(r,0)); if(seq!==S.seq) return;
   if(!(params().scale>0&&params().scaleY>0)) return setStatus('Enter a positive output size',true);
   try{
@@ -149,6 +152,24 @@ async function retrace(first){
     const e=dxfExtents(), u=$('unit').value;
     $('info').textContent=`${r.info.paths} contours · ${r.info.vertices} vertices`+(e?` · DXF ${fmt(e.w,5)}×${fmt(e.h,5)} ${u}`:'')+` · ${r.info.dropped} dropped`;
   }catch(e){ setStatus(e.message,true); }
+}
+// Imported DXF: the vectors ARE the cuts, so nothing is re-traced. first=true rebuilds them from the file (inside the crop, if any);
+// otherwise only the per-contour info is refreshed for the current scale and every edit is kept.
+function vecRetrace(first){
+  const v=S.vec, sc=computeScale(); if(!sc.ok) return setStatus('Enter a positive output size',true);
+  if(first){
+    const c=S.crop, ox=c?c[0]:0, oy=c?c[1]:0, keep=q=>{ if(!c) return true; let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; q.forEach(([x,y])=>{ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; });
+      const cx=(x0+x1)/2, cy=(y0+y1)/2; return cx>=c[0]&&cx<=c[2]&&cy>=c[1]&&cy<=c[3]; }, mv=q=>q.map(([x,y])=>[x-ox,y-oy]);
+    const P=[], Hh=[]; v.paths.forEach((q,i)=>{ if(keep(q)){ P.push(mv(q)); Hh.push(v.holes[i]); } });
+    const L=(S.lines||[]).filter(l=>l.drawn&&!l.imported).concat(v.lines.filter(l=>keep(l.pts)).map(l=>Object.assign({},l,{pts:mv(l.pts)})));
+    S.paths=P; S.items=P.map((q,i)=>T.makeItem(q,Hh[i],i,sc.sx,sc.sy)); S.selected=new Set(P.map((_,i)=>i)); S.tabbed=new Set(); S.lines=L;
+    S.undo=[]; S.redo=[]; S.edits=0; S.rs=null; renderUndo();
+  } else S.items=S.paths.map((q,i)=>T.makeItem(q,S.items[i]?S.items[i].hole:false,i,sc.sx,sc.sy));
+  S.mask=null; S.maskURL=null; S.info={paths:S.paths.length,vertices:S.paths.reduce((n,q)=>n+q.length,0),dropped:0};
+  renderAll();
+  const e=dxfExtents(), u=$('unit').value;
+  $('info').textContent=`DXF import · ${S.paths.length} closed cuts`+(S.lines.length?` · ${S.lines.length} open lines`:'')+` · ${S.info.vertices} vertices`+(e?` · DXF ${fmt(e.w,5)}×${fmt(e.h,5)} ${u}`:'');
+  if(first) setStatus(I2D_IMPORT.summary()+(S.crop?' · cropped':''));
 }
 function maskURL(){
   if(S.maskURL||!S.mask) return S.maskURL;

@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <script>(function(){try{var t=localStorage.getItem('i2d-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <title>Image → DXF cut file (browser edition)</title>
-<link rel="stylesheet" href="style.css?v=1.5.0-b10">
+<link rel="stylesheet" href="style.css?v=1.5.0-b11">
 </head><body>
 <header><h1>Image → DXF</h1><span class="badge" title="Nothing is uploaded: all processing happens in this browser tab.">runs 100% in your browser</span><span id="status" class="status" role="status" aria-live="polite">Load an image to begin</span>
 <div class="theme" id="themeSwitch" role="group" aria-label="Color theme"><button data-theme="light">Light</button><button data-theme="dark">Dark</button><button data-theme="auto" class="on">Auto</button></div>
@@ -36,14 +36,20 @@
   <section id="s-src">
     <h2>1. Source</h2>
     <div class="tabs" id="srcTabs">
-      <button data-tab="file" class="on">Upload</button><button data-tab="url">URL</button><button data-tab="cam">Camera</button>
+      <button data-tab="file" class="on">Upload</button><button data-tab="url">URL</button><button data-tab="cam">Camera</button><button data-tab="dxf" id="srcDxf">Import DXF</button>
     </div>
     <div id="tab-file" class="tab">
-      <label id="drop" class="drop">Drop image here or click to browse<br><small>PNG, JPG, BMP, WebP, GIF, AVIF, SVG (scans: save as image first; PDF/TIFF not supported in this edition)</small>
+      <label id="drop" class="drop">Drop image here or click to browse<br><small>PNG, JPG, BMP, WebP, GIF, AVIF, SVG (scans: save as image first; PDF/TIFF not supported in this edition) · a .dxf cut file dropped here is imported for editing</small>
         <input id="fileIn" type="file" accept="image/*" hidden></label>
       <div class="row"><button id="phoneShot" title="On phones/tablets: opens the camera app">Take photo (mobile)</button>
         <input id="phoneIn" type="file" accept="image/*" capture="environment" hidden>
         <button id="pasteBtn" title="Or just press Ctrl+V anywhere on the page">Paste image</button></div>
+    </div>
+    <div id="tab-dxf" class="tab" hidden>
+      <label id="dxfDrop" class="drop">Drop a .dxf cut file here or click to browse<br><small>Opens an existing cut file at its real size so you can edit it with every tool (select, zones, Edit tab, merge, tabs, cut order, table passes, frame) and export it again</small>
+        <input id="dxfIn" type="file" hidden></label>
+      <div class="row"><button id="dxfPick" type="button">Choose DXF file…</button></div>
+      <p class="note">Reads ASCII DXF (R12 … 2018): polylines, lines, arcs, circles, ellipses, splines and blocks. Loose lines and arcs whose ends touch are joined into closed cuts. Text, dimensions and hatches are skipped.</p>
     </div>
     <div id="tab-url" class="tab" hidden>
       <input id="urlIn" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://example.com/logo.png"><button id="urlGo">Fetch</button>
@@ -312,12 +318,13 @@
   <ul id="list"></ul>
 </aside>
 </main>
-<script src="js/theme.js?v=1.5.0-b10"></script>
-<script src="js/polygon-clipping.umd.min.js?v=1.5.0-b10"></script>
-<script src="js/trace.js?v=1.5.0-b10"></script>
-<script src="js/dxf.js?v=1.5.0-b10"></script>
-<script src="js/app.js?v=1.5.0-b10"></script>
-<script src="js/version.js?v=1.5.0-b10"></script>
-<script src="js/v15.js?v=1.5.0-b10"></script>
-<script src="js/fold.js?v=1.5.0-b10"></script>
+<script src="js/theme.js?v=1.5.0-b11"></script>
+<script src="js/polygon-clipping.umd.min.js?v=1.5.0-b11"></script>
+<script src="js/trace.js?v=1.5.0-b11"></script>
+<script src="js/dxf.js?v=1.5.0-b11"></script>
+<script src="js/app.js?v=1.5.0-b11"></script>
+<script src="js/dxfimport.js?v=1.5.0-b11"></script>
+<script src="js/version.js?v=1.5.0-b11"></script>
+<script src="js/v15.js?v=1.5.0-b11"></script>
+<script src="js/fold.js?v=1.5.0-b11"></script>
 </body></html>
