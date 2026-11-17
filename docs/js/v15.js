@@ -14,7 +14,7 @@ window.I2D15={V,API};
 // ======================================================================= tabs
 const TABS=[['trace','Trace'],['edit','Edit'],['frame','Frame'],['layers','Layers'],['output','Table / Output'],['fold','Fold / Box'],['3d','3D Preview'],['history','History'],['all','All']];
 const MAP={'s-reset':'*','s-src':'trace layers fold history','s-proc':'trace layers fold','s-size':'trace output frame layers','s-crop':'trace',
-  's-rescan':'edit','s-merge':'edit','s-grid':'output','s-zones':'edit output','s-cut':'output','s-table':'output','s-exp':'trace output frame edit',
+  's-rot':'trace','s-rescan':'edit','s-merge':'edit','s-grid':'output','s-zones':'edit output','s-cut':'output','s-table':'output','s-exp':'trace output frame edit',
   's-edit':'edit','s-frame':'frame','s-layers':'layers','s-fold':'fold','s-3d':'3d','s-hist':'history',
   'view':'trace edit frame layers output history','toolRow':'trace output frame layers history','editRow':'edit','listPanel':'trace edit output',
   'foldView':'fold','view3d':'3d'};
@@ -132,8 +132,10 @@ const HELP={
   limitArea:'Only export contours inside the area of interest (grid cells / drawn regions), if any.', clip:'Cut contours exactly at the area boundary instead of keeping whole shapes.', split:'One file, one layer per group, or separate files.', groupBy:'Group by contour or by area / grid cell.', zero:'Move each file so its lower-left corner is at 0,0.',
   dxfFmt:'Current: AutoCAD 2000 LWPOLYLINE (most programs). TorchMate-friendly: DXF R12 with closed POLYLINEs on one CUT layer in your units; markers, bend lines and registration marks are left out because they would be cut. R12 compatible: R12 POLYLINE, all layers kept, for older CAM software.',
   snapV:'While drawing or moving, jump to the nearest existing vertex.', snapG:'Round points to a grid of this size.', snapGs:'Snap grid size.', eraseMode:'Whole cut: tap a contour to delete it. One segment: tap an edge to remove just that segment (the cut becomes an open line).', bridgeW:'Width of a bridge made with the Connect / bridge tool.',
-  frOn:'Add a border around the artwork. It is cut last.', frShape:'Rectangle, rounded rectangle or circle / ellipse.', frRad:'Corner radius of the rounded rectangle (inside edge).', frCircle:'Make the ellipse a true circle that encloses the artwork.', frOff:'Gap between the artwork’s bounding box and the frame.',
-  frStyle:'Double outline: a frame band (an inner and an outer cut) that can be bridged to the art as one plate. Single outline: one border cut around everything.', frW:'Width of the frame band.',
+  frOn:'Add a border around the artwork. It is cut last.', frShape:'Pick the outline shape: rectangle, rounded rectangle, ellipse, circle, oval (pill), hexagon, octagon, diamond, star, heart, shield, arch or any polygon. Every shape is sized to fit around the artwork (or to the fixed size you set).', frRad:'Corner radius of the rounded rectangle (inside edge).', frCircle:'Make the ellipse a true circle that encloses the artwork.', frOff:'Gap between the artwork’s bounding box and the frame.',
+  frStyle:'Outline ring / band: an inner and an outer cut, giving a frame ring that can be bridged or welded to the art as one piece. Solid plate: one outer cut around everything, the art is cut out of the plate (stencil / sign plate).', frW:'Width of the frame band.',
+  frWeld:'Ring / band only: art that touches or overlaps the frame band is merged with it into one piece, so nothing falls out where they meet.', frAddBtn:'Switch the frame on with the settings below.', frRemoveBtn:'Take the frame off again. Your frame settings are kept for next time.', frCr:'Rounds the sharp corners of polygon, star, diamond, shield and arch frames. 0 = sharp.', frSides:'Number of sides of the polygon frame (3 = triangle, 5 = pentagon …).', frStarN:'Number of star points.', frStarIn:'Size of the inner (valley) points as a percentage of the outer points. Smaller = spikier star.', frFit:'Auto-fit: the frame wraps the artwork with the offset you set. Fixed: the frame has exactly the outside width and height below and is centred on the artwork (a warning shows if the art does not fit).', frFW:'Outside width of a fixed-size frame.', frFH:'Outside height of a fixed-size frame.', frDetect:'Finds a border that is already part of the picture or DXF (the outermost cut that encloses the rest, plus its inner edge if it is a ring) and switches it off so only the artwork is exported.',
+  rotL:'Turn the picture a quarter turn to the left (counter-clockwise).', rotR:'Turn the picture a quarter turn to the right (clockwise).', rot180:'Turn the picture upside down.', flipH:'Mirror the picture left to right (for cutting from the back side).', flipV:'Mirror the picture top to bottom.', rotFineR:'Small corrections for a picture taken at a slight angle: drag to turn it up to 45° either way in 0.1° steps. The preview turns while you drag; it is re-traced when you let go.', rotFine:'Type the exact straighten angle in degrees. Positive turns clockwise.', rotGridOn:'Show a square grid over the preview so you can line edges up while straightening.', rotAuto:'Looks for the main straight edges in the picture (or DXF) and turns it so they are level. Works best on photos of signs, plates and paper with clear edges.', rotLevel:'Drag along something in the picture that should be level or plumb (an edge, a line of text). The picture is turned so that line becomes exactly horizontal or vertical.', rotReset:'Back to the picture as it was loaded: no rotation, no flip.',
   frBr:'Join the artwork to the frame band with bridges so everything is one piece (double outline only). The bridges run straight in from each side until they meet the art.', frBrN:'Bridges per side.', frBrW:'Bridge width.', frBrT:'Bridges on the top side.', frBrB:'Bridges on the bottom side.', frBrL:'Bridges on the left side.', frBrR:'Bridges on the right side.',
   lyN:'Number of brightness layers.', lyLo:'Threshold of the top (darkest) layer.', lyHi:'Threshold of layer 1 (the lightest cut-off, the largest piece).', lyBase:'Add a solid plate under everything as layer 1.', lyMargin:'Margin of the base plate around the art.',
   lyAlign:'Alignment holes are cut through every layer that has material there (use dowels/bolts to align). Registration marks are drawn on a REG layer for marking, not cutting.', lyHole:'Alignment hole diameter.', lyT:'Material thickness used for the 3D stack preview.', lyGap:'Gap between layers in the 3D preview.', lyOut:'Zip of one DXF per layer, a single DXF with layers LAYER_1…N, or both.',
@@ -191,6 +193,7 @@ function resetDefaults(skipConfirm){
   refreshDependents(); S.vb=null; zoomUser=false;
   if(window.I2D_FOLD) I2D_FOLD.reset();
   if(S.vec&&window.I2D_IMPORT) I2D_IMPORT.applyScale();      // an imported DXF stays at its real (1:1) size
+  if(window.I2D_ROT&&S.gray&&I2D_ROT.pending()){ I2D_ROT.fromInputs().then(()=>setStatus('Settings reset to defaults · rotation reset')); return true; }   // b12: the reset also undoes a rotation (that re-traces)
   syncSize(); if(S.gray) retrace(false); else renderAll();
   setStatus('Settings reset to defaults'+(S.gray?' · re-tracing the image':''));
   return true;
@@ -387,6 +390,86 @@ function shapeRing(kind,hw,hh,r,circle){   // output units, centred at 0,0
   C.forEach(([cx,cy,a0])=>{ for(let k=0;k<=seg;k++){ const t=(a0+90*k/seg)*Math.PI/180; out.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]); } });
   return {ring:out};
 }
+// b12 shapes: generic helpers, output units, y up, centred at 0
+const NEW_KINDS=new Set(['circle','stadium','hexagon','octagon','diamond','star','heart','shield','arch','poly']);
+const FIXED_ASPECT=new Set(['circle','ellipseC','hexagon','octagon','star','heart','poly']);
+const CORNER_KINDS=new Set(['hexagon','octagon','diamond','star','shield','arch','poly']);
+const area2=q=>{ let a=0; for(let i=0,n=q.length;i<n;i++){ const p=q[i], r=q[(i+1)%n]; a+=p[0]*r[1]-r[0]*p[1]; } return a; };
+const ccw=q=>area2(q)<0?q.slice().reverse():q;
+function dedupe(q,eps=1e-9){ const o=[]; q.forEach(p=>{ const l=o[o.length-1]; if(!l||Math.hypot(p[0]-l[0],p[1]-l[1])>eps) o.push(p); }); while(o.length>2&&Math.hypot(o[0][0]-o[o.length-1][0],o[0][1]-o[o.length-1][1])<=eps) o.pop(); return o; }
+function offsetRing(q,d){                              // miter offset of a closed ring (d>0 = outward), miter limit 4
+  q=ccw(dedupe(q)); if(!d) return q.map(p=>p.slice()); const n=q.length, out=[];
+  for(let i=0;i<n;i++){ const a=q[(i-1+n)%n], b=q[i], c=q[(i+1)%n];
+    let e1=[b[0]-a[0],b[1]-a[1]], e2=[c[0]-b[0],c[1]-b[1]]; const l1=Math.hypot(...e1)||1, l2=Math.hypot(...e2)||1;
+    const n1=[e1[1]/l1,-e1[0]/l1], n2=[e2[1]/l2,-e2[0]/l2]; let m=[n1[0]+n2[0],n1[1]+n2[1]]; const lm=Math.hypot(...m);
+    if(lm<1e-9){ out.push([b[0]+n1[0]*d,b[1]+n1[1]*d]); continue; } m=[m[0]/lm,m[1]/lm];
+    const k=d/Math.max(0.25,m[0]*n1[0]+m[1]*n1[1]); out.push([b[0]+m[0]*k,b[1]+m[1]*k]); }
+  return out;
+}
+function fillet(q,r,minTurn=12){                      // round the corners that turn more than minTurn degrees
+  q=ccw(dedupe(q)); if(!(r>0)) return q; const n=q.length, out=[];
+  for(let i=0;i<n;i++){ const a=q[(i-1+n)%n], b=q[i], c=q[(i+1)%n];
+    const u1=[a[0]-b[0],a[1]-b[1]], u2=[c[0]-b[0],c[1]-b[1]], l1=Math.hypot(...u1), l2=Math.hypot(...u2);
+    if(l1<1e-12||l2<1e-12){ out.push(b); continue; } u1[0]/=l1; u1[1]/=l1; u2[0]/=l2; u2[1]/=l2;
+    const cosA=Math.max(-1,Math.min(1,u1[0]*u2[0]+u1[1]*u2[1])), A=Math.acos(cosA);            // interior angle between edges
+    if(Math.PI-A<minTurn*Math.PI/180){ out.push(b); continue; }
+    let t=r/Math.tan(A/2); const tmax=0.5*Math.min(l1,l2); let rr=r; if(t>tmax){ t=tmax; rr=t*Math.tan(A/2); }
+    const p1=[b[0]+u1[0]*t,b[1]+u1[1]*t], p2=[b[0]+u2[0]*t,b[1]+u2[1]*t];
+    let bis=[u1[0]+u2[0],u1[1]+u2[1]]; const lb=Math.hypot(...bis)||1; bis=[bis[0]/lb,bis[1]/lb];
+    const h=rr/Math.sin(A/2), C=[b[0]+bis[0]*h,b[1]+bis[1]*h];
+    let a0=Math.atan2(p1[1]-C[1],p1[0]-C[0]), a1=Math.atan2(p2[1]-C[1],p2[0]-C[0]);
+    const cross=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);                                // >0 convex for a CCW ring
+    if(cross>0){ while(a1<a0) a1+=2*Math.PI; } else { while(a1>a0) a1-=2*Math.PI; }
+    const seg=Math.max(2,Math.ceil(Math.abs(a1-a0)/(Math.PI/24)));
+    for(let k=0;k<=seg;k++){ const t2=a0+(a1-a0)*k/seg; out.push([C[0]+rr*Math.cos(t2),C[1]+rr*Math.sin(t2)]); } }
+  return dedupe(out);
+}
+function regular(N,R){ const o=[], st=Math.PI/2+(N%2?0:Math.PI/N); for(let k=0;k<N;k++){ const t=st+2*Math.PI*k/N; o.push([R*Math.cos(t),R*Math.sin(t)]); } return o; }
+function baseShape(kind,hw,hh){                       // a shape around the box (hw,hh); fixed-aspect kinds ignore the box and are fitted by scaling
+  switch(kind){
+    case 'circle': return regular(144,1);
+    case 'hexagon': return regular(6,1);
+    case 'octagon': return regular(8,1);
+    case 'poly': return regular(Math.max(3,Math.min(24,Math.round(num('frSides',5)))),1);
+    case 'diamond': return [[2*hw,0],[0,2*hh],[-2*hw,0],[0,-2*hh]];
+    case 'star': { const N=Math.max(3,Math.min(16,Math.round(num('frStarN',5)))), ri=Math.max(0.2,Math.min(0.9,num('frStarIn',50)/100)), o=[];
+      for(let k=0;k<2*N;k++){ const t=Math.PI/2+Math.PI*k/N, r=k%2?ri:1; o.push([r*Math.cos(t),r*Math.sin(t)]); } return o; }
+    case 'heart': { const o=[]; for(let k=0;k<180;k++){ const t=2*Math.PI*k/180, x=16*Math.pow(Math.sin(t),3), y=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t); o.push([x/17,(y+2.5)/17]); } return o; }
+    case 'stadium': { const o=[], horiz=hw>=hh, R=horiz?hh:hw, L=horiz?hw:hh, n=48;
+      for(let k=0;k<=n;k++){ const t=-Math.PI/2+Math.PI*k/n; o.push([L+R*Math.cos(t),R*Math.sin(t)]); }
+      for(let k=0;k<=n;k++){ const t=Math.PI/2+Math.PI*k/n; o.push([-L+R*Math.cos(t),R*Math.sin(t)]); }
+      return horiz?o:o.map(([x,y])=>[y,x]); }
+    case 'arch': { const o=[[hw,-hh]], n=72; for(let k=0;k<=n;k++){ const t=Math.PI*k/n; o.push([hw*Math.cos(t),hh+hw*Math.sin(t)]); } o.push([-hw,-hh]); return o; }
+    case 'shield': { const o=[[-hw,hh],[hw,hh],[hw,-0.1*hh]], tip=[0,-1.7*hh], n=40;
+      for(let k=1;k<=n;k++){ const t=k/n, c=[hw,-1.05*hh]; o.push([(1-t)*(1-t)*hw+2*(1-t)*t*c[0]+t*t*tip[0],(1-t)*(1-t)*(-0.1*hh)+2*(1-t)*t*c[1]+t*t*tip[1]]); }
+      const right=o.slice(3); for(let k=right.length-2;k>=0;k--) o.push([-right[k][0],right[k][1]]); o.push([-hw,-0.1*hh]); return o; }
+  }
+  return null;
+}
+const scaleR=(q,sx,sy=sx)=>q.map(([x,y])=>[x*sx,y*sy]);
+function boxSamples(hw,hh){ const o=[]; for(let k=0;k<=8;k++){ const f=-1+2*k/8; o.push([f*hw,hh],[f*hw,-hh],[hw,f*hh],[-hw,f*hh]); } return o; }
+const contains=(q,pts)=>pts.every(([x,y])=>D.inRing(x,y,q));
+function fitShape(kind,hw,hh,cr){                     // smallest uniform scale of the base shape (with its corner rounding) that encloses the art box
+  const base=baseShape(kind,hw,hh), pts=boxSamples(hw*1.0005+1e-9,hh*1.0005+1e-9), mk=s=>fillet(scaleR(base,s),cr);
+  let lo=0, hi=FIXED_ASPECT.has(kind)?Math.max(hw,hh,1e-6):1;
+  for(let i=0;i<60&&!contains(mk(hi),pts);i++){ lo=hi; hi*=1.5; }
+  for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(contains(mk(m),pts)) hi=m; else lo=m; }
+  return {ring:mk(hi),base,s:hi};
+}
+function newKindRings(kind,hw,hh,off,w,band,cr){
+  if(kind==='circle'){ const r=Math.hypot(hw,hh); const mk=d=>regular(144,r+d); return [mk(off)].concat(band?[mk(off+w)]:[]); }
+  const f=fitShape(kind,hw,hh,cr); return [offsetRing(f.ring,off)].concat(band?[offsetRing(f.ring,off+w)]:[]);
+}
+function fixedRings(kind,FW,FH,w,band,r,cr,circle,hw,hh){   // outside size FW x FH (outer ring if band, else the single ring)
+  let outer;
+  if(kind==='rect'||kind==='round'){ outer=shapeRing(kind,FW/2,FH/2,kind==='round'?(band?r+w:r):0).ring;
+    if(band) return [shapeRing(kind,Math.max(1e-6,FW/2-w),Math.max(1e-6,FH/2-w),r).ring,outer]; return [outer]; }
+  if(kind==='ellipse'||kind==='circle'){ let a=FW/2, b=FH/2; if(circle||kind==='circle') a=b=Math.min(a,b); outer=[]; for(let k=0;k<144;k++){ const t=2*Math.PI*k/144; outer.push([a*Math.cos(t),b*Math.sin(t)]); } }
+  else { const base=baseShape(kind,hw,hh), bb=D.bboxOf(base), bw=bb[2]-bb[0], bh=bb[3]-bb[1];
+    let sx=FW/bw, sy=FH/bh; if(FIXED_ASPECT.has(kind)) sx=sy=Math.min(sx,sy);
+    const cx=(bb[0]+bb[2])/2, cy=(bb[1]+bb[3])/2; outer=fillet(base.map(([x,y])=>[(x-cx)*sx,(y-cy)*sy]),cr); }
+  return band?[offsetRing(outer,-w),ccw(outer)]:[ccw(outer)];
+}
 let frCache={key:null,val:null};
 function frameGeom(){
   if(!$('frOn').checked||!S.gray) return null; const sc=computeScale(); if(!sc.ok) return null;
@@ -396,12 +479,16 @@ function frameGeom(){
   const cx=(b[0]+b[2])/2, cy=(b[1]+b[3])/2, hw=(b[2]-b[0])/2*sc.sx, hh=(b[3]-b[1])/2*sc.sy;
   const kind=$('frShape').value, off=Math.max(0,num('frOff')), w=Math.max(0,num('frW')), r=Math.max(0,num('frRad')), circle=$('frCircle').checked, band=$('frStyle').value==='band'&&w>0;
   const toPx=q=>q.map(([x,y])=>[cx+x/sc.sx,cy-y/sc.sy]);
-  let inner, outer;
-  if(kind==='ellipse'){ const base=shapeRing('ellipse',hw,hh,0,circle); const mk=d=>{ const a=base.a+d, bb=(circle?base.a:base.b)+d, n=144, o=[]; for(let k=0;k<n;k++){ const t=2*Math.PI*k/n; o.push([a*Math.cos(t),bb*Math.sin(t)]); } return o; };
+  let inner, outer; const fixed=$('frFit').value==='fixed', cr=Math.max(0,num('frCr',0));
+  if(fixed){ const rr=fixedRings(kind,Math.max(1e-6,num('frFW',12)),Math.max(1e-6,num('frFH',12)),w,band,r,cr,circle,hw,hh); inner=rr[0]; outer=rr[1]||null; }
+  else if(NEW_KINDS.has(kind)){ const rr=newKindRings(kind,hw,hh,off,w,band,cr); inner=rr[0]; outer=rr[1]||null; }
+  else if(kind==='ellipse'){ const base=shapeRing('ellipse',hw,hh,0,circle); const mk=d=>{ const a=base.a+d, bb=(circle?base.a:base.b)+d, n=144, o=[]; for(let k=0;k<n;k++){ const t=2*Math.PI*k/n; o.push([a*Math.cos(t),bb*Math.sin(t)]); } return o; };
     inner=mk(off); outer=band?mk(off+w):null; }
   else { inner=shapeRing(kind,hw+off,hh+off,r).ring; outer=band?shapeRing(kind,hw+off+w,hh+off+w,kind==='round'?r+w:0).ring:null; }
   const rings=[toPx(inner)].concat(outer?[toPx(outer)]:[]);
-  const val={rings,band,cx,cy,sc,bridges:band&&$('frBr').checked};
+  const bridges=band&&$('frBr').checked, weld=band&&$('frWeld').checked;
+  let fits=true; if(fixed){ const ring=inner; fits=contains(ring,[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]]); }
+  const val={rings,band,cx,cy,sc,bridges,weld,merge:bridges||weld,fits};
   frCache={key,val}; return val;
 }
 function bridgeRects(G,selRings){
@@ -430,22 +517,22 @@ const closeR=q=>{ const r=q.map(p=>[p[0],p[1]]); r.push(r[0].slice()); return r;
 window.I2D_EXTRA=function(){
   const ex=[];
   (S.lines||[]).forEach(l=>ex.push({pts:l.pts,closed:!!l.closed,kind:'line',layer:'CUT_EDIT'}));
-  const G=frameGeom(); if(G&&!G.bridges) G.rings.forEach(q=>ex.push({pts:q,closed:true,kind:'frame',layer:'CUT_FRAME'}));
+  const G=frameGeom(); if(G&&!G.merge) G.rings.forEach(q=>ex.push({pts:q,closed:true,kind:'frame',layer:'CUT_FRAME'}));
   return ex;
 };
 window.I2D_PREP=function(polys,o){
-  const G=frameGeom(); if(!G||!G.bridges) return null;
+  const G=frameGeom(); if(!G||!G.merge) return null;
   const sel=o.selected.map(i=>polys[i]);
   try{
     let art=[]; sel.forEach(q=>{ const p=[[closeR(q)]]; art=art.length?PC().xor(art,p):p; });
     const band=PC().difference([[closeR(G.rings[1])]],[[closeR(G.rings[0])]]);
-    const br=bridgeRects(G,sel).map(q=>[closeR(q)]);
+    const br=G.bridges?bridgeRects(G,sel).map(q=>[closeR(q)]):[];
     const res=PC().union(art,band,...br);
     const rings=[]; res.forEach(poly=>poly.forEach(r=>rings.push(r.slice(0,-1))));
     const d=D.nestingDepths(rings);
     const o2=Object.assign({},o,{selected:rings.map((_,i)=>i),isHole:d.map(v=>v%2===1),framed:true,extra:(o.extra||[]).filter(x=>x.kind!=='frame')});
     if(o2.tabs&&!o2.tabs.allOuter) o2.tabs=null; else if(o2.tabs) o2.tabs=Object.assign({},o2.tabs,{ids:[]});
-    $('frNote').textContent=`Frame band + ${br.length} bridge(s) merged with the artwork into ${res.length} piece(s) (${rings.length} cuts). The DXF size includes the frame.`;
+    $('frNote').textContent=(G.fits?'':'⚠ The artwork does not fit inside the fixed frame. ')+`Frame band + ${br.length} bridge(s)${G.weld?' (art touching the band welded)':''} merged with the artwork into ${res.length} piece(s) (${rings.length} cuts). The DXF size includes the frame.`;
     return {polys:rings,o:o2};
   }catch(e){ $('frNote').textContent='⚠ Could not merge the bridges: '+e.message; return null; }
 };
@@ -457,11 +544,33 @@ window.I2D_VB=function(){
 function frameUi(){
   const k=$('frShape').value, band=$('frStyle').value==='band';
   $('frRadRow').hidden=k!=='round'; $('frCircle').closest('label').hidden=k!=='ellipse'; $('frWRow').hidden=!band;
-  ['frBr','frBrN','frBrW','frBrT'].forEach(id=>{ const el=$(id); el.disabled=!band; });
+  $('frCrRow').hidden=!CORNER_KINDS.has(k); $('frSidesRow').hidden=k!=='poly'; $('frStarRow').hidden=k!=='star'; $('frFixRow').hidden=$('frFit').value!=='fixed';
+  ['frBr','frBrN','frBrW','frBrT','frWeld'].forEach(id=>{ const el=$(id); el.disabled=!band; });
   if(!$('frOn').checked) $('frNote').textContent='';
-  else if(!$('frBr').checked||!band){ const G=frameGeom(); if(G){ const bb=D.bboxOf(G.rings[G.rings.length-1]); $('frNote').textContent=`Frame ${fmt((bb[2]-bb[0])*G.sc.sx,5)} × ${fmt((bb[3]-bb[1])*G.sc.sy,5)} ${unit()} · ${G.rings.length} cut(s), cut last${band?' (band)':''}. The artwork keeps the size you set.`; } }
+  else if(!$('frBr').checked&&!$('frWeld').checked||!band){ const G=frameGeom(); if(G){ const bb=D.bboxOf(G.rings[G.rings.length-1]); $('frNote').textContent=(G.fits?'':'⚠ The artwork does not fit inside the fixed frame. ')+`Frame ${fmt((bb[2]-bb[0])*G.sc.sx,5)} × ${fmt((bb[3]-bb[1])*G.sc.sy,5)} ${unit()} · ${G.rings.length} cut(s), cut last${band?' (band)':''}. The artwork keeps the size you set.`; } }
 }
 document.querySelectorAll('#s-frame input, #s-frame select').forEach(el=>el.addEventListener('input',()=>{ frCache.key=null; frameUi(); if(!zoomUser) S.vb=null; save15(); refresh(); }));
+const setFrame=on=>{ $('frOn').checked=on; $('frOn').dispatchEvent(new Event('input',{bubbles:true})); if(on&&!S.gray) $('frNote').textContent='Frame is on: load a picture or DXF to see it.'; };
+$('frAddBtn').onclick=()=>setFrame(true); $('frRemoveBtn').onclick=()=>setFrame(false);
+// detect & remove a border that is already part of the picture / DXF
+function detectBorder(){
+  const sel=[...S.selected].filter(i=>S.paths[i]); if(sel.length<2) return null;
+  const par=D.nestParents(S.paths), A=S.paths.map(q=>Math.abs(area2(q))/2), kids=i=>sel.filter(j=>par[j]===i);
+  const roots=sel.filter(i=>par[i]<0||!S.selected.has(par[i])).sort((a,b)=>A[b]-A[a]); if(!roots.length) return null;
+  const R=roots[0], ch=kids(R); if(!ch.length) return null;
+  const bb=pathBoxesAll(sel), rb=D.bboxOf(S.paths[R]);
+  if(ch.length===1&&A[ch[0]]>=0.5*A[R]) return {ids:[R,ch[0]],kind:'ring'};                       // band: outer + inner edge
+  if(rb[2]-rb[0]>=0.9*(bb[2]-bb[0])&&rb[3]-rb[1]>=0.9*(bb[3]-bb[1])&&roots.length===1) return {ids:[R],kind:'plate'};
+  return null;
+}
+function pathBoxesAll(ids){ let a=[Infinity,Infinity,-Infinity,-Infinity]; ids.forEach(i=>{ const b=D.bboxOf(S.paths[i]); a=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]; }); return a; }
+$('frDetect').onclick=()=>{
+  if(!S.gray) return setStatus('Load an image or DXF first',true);
+  const r=detectBorder(); if(!r){ $('frDetNote').textContent='No enclosing border found (the outermost cut does not surround the rest of the artwork).'; return; }
+  pushUndo('Remove border'); r.ids.forEach(i=>S.selected.delete(i)); renderAll();
+  $('frDetNote').textContent=`Switched off the ${r.kind==='ring'?'border ring':'outer border'}: cut ${r.ids.map(i=>'#'+i).join(' and ')}. It will not be exported. Undo or tap it in the list to bring it back.`;
+};
+window.I2D15.frameShapes={offsetRing,fillet,baseShape,fitShape,detectBorder};
 
 // ======================================================================= overlay (frame, lines, vertices, draft)
 window.I2D_OVERLAY=function(){
@@ -586,7 +695,7 @@ $('histList').addEventListener('click',async e=>{ const b=e.target.closest('butt
   if(b.dataset.act==='del'){ await HIST.del(id); if(curHist===id) curHist=null; histRender(); return; }
   try{ setStatus('Reopening…'); const r=await HIST.get(id); if(!r||!r.blob) throw new Error('Item not found');
     reopening=true; try{ await loadBlob(r.blob); } finally{ reopening=false; }
-    curHist=id; if(r.settings){ applySettings(r.settings); await retrace(true); } histRender(); setStatus('Reopened '+(r.name||'image')+' with its saved settings');
+    curHist=id; if(r.settings){ applySettings(r.settings); if(window.I2D_ROT) await I2D_ROT.fromInputs(); await retrace(true); } histRender(); setStatus('Reopened '+(r.name||'image')+' with its saved settings');
   }catch(err){ setStatus('Could not reopen: '+err.message,true); } });
 $('histClear').onclick=async()=>{ if(!confirm('Delete every saved image from the history?')) return; await HIST.clear(); curHist=null; histRender(); };
 $('histSave').onclick=async()=>{ if(!S.gray) return setStatus('Load an image first',true); if(curHist){ await HIST.settings(curHist,collectSettings()); setStatus('Saved the current settings to the history'); } else setStatus('Nothing to save',true); };

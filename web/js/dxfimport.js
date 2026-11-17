@@ -199,6 +199,15 @@ async function isDxf(b){
   return looksLikeDxf(await headOf(b));
 }
 function pxPerInch(maxIn){ const t=TARGET_PX/Math.max(maxIn,1e-9); return t>=1?Math.floor(t):+t.toPrecision(6); }
+// raster stand-in (shown under the vectors; used by Re-scan / Layers / history thumbnail)
+async function raster(paths,lines,W,H){
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d',{willReadFrequently:true});
+  x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.fillStyle='#3a3f47'; x.beginPath();
+  paths.forEach(q=>{ x.moveTo(q[0][0],q[0][1]); for(let i=1;i<q.length;i++) x.lineTo(q[i][0],q[i][1]); x.closePath(); }); x.fill('evenodd');
+  x.strokeStyle='#3a3f47'; x.lineWidth=2; lines.forEach(l=>{ x.beginPath(); x.moveTo(l.pts[0][0],l.pts[0][1]); l.pts.slice(1).forEach(p=>x.lineTo(p[0],p[1])); x.stroke(); });
+  const gray=T.toGray(x.getImageData(0,0,W,H).data,W,H), url=await grayURL(gray,W,H);
+  return {gray,url};
+}
 let sizeBak=null;
 function applyScale(){                         // 1:1 – PPI = pixels per real inch of the imported drawing
   if(!S.vec) return; const k=S.vec.k;
@@ -218,18 +227,13 @@ async function load(b){
   const W=Math.max(8,Math.ceil(wIn*k)+2*PAD), H=Math.max(8,Math.ceil(hIn*k)+2*PAD);
   const px=q=>q.map(([x,y])=>[(x-x0)*k+PAD,(y1-y)*k+PAD]);
   const paths=r.closed.map(px), lines=r.open.map(q=>({pts:px(q),drawn:true,imported:true}));
-  // raster stand-in (shown under the vectors; used by Re-scan / Layers / history thumbnail)
-  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d',{willReadFrequently:true});
-  x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.fillStyle='#3a3f47'; x.beginPath();
-  paths.forEach(q=>{ x.moveTo(q[0][0],q[0][1]); for(let i=1;i<q.length;i++) x.lineTo(q[i][0],q[i][1]); x.closePath(); }); x.fill('evenodd');
-  x.strokeStyle='#3a3f47'; x.lineWidth=2; lines.forEach(l=>{ x.beginPath(); x.moveTo(l.pts[0][0],l.pts[0][1]); l.pts.slice(1).forEach(p=>x.lineTo(p[0],p[1])); x.stroke(); });
-  const gray=T.toGray(x.getImageData(0,0,W,H).data,W,H), url=await grayURL(gray,W,H);
+  const {gray,url}=await raster(paths,lines,W,H);
   if(tok!==S.loadTok){ URL.revokeObjectURL(url); return; }
   if(!sizeBak) sizeBak={sizeBy:$('sizeBy').value,dpi:$('dpi').value,width:$('width').value,height:$('height').value,pct:$('pct').value,sizeRef:$('sizeRef').value,lock:$('lock').checked};
   revokeImageURLs(); resetState();
   Object.assign(S,{id:'dxf'+(++S.seq),gray,W,H,fullGray:gray,fullW:W,fullH:H,fullURL:url,imgURL:url,
     vec:{paths,holes:r.holes,lines,k,name,unitName:r.unitName,hadUnits:r.hadUnits,ignored:r.ignored,wIn,hIn}});
-  applyScale();
+  applyScale(); if(window.I2D_ROT) I2D_ROT.newImage();
   $('empty').style.display='none'; $('svg').style.display='block';
   syncSize(); renderCrop(); await retrace(true);
   if(window.I2D_onLoad) try{ I2D_onLoad(b); }catch(e){ console.error(e); }
@@ -239,7 +243,7 @@ function summary(){
   return `Imported ${v.name}: ${v.paths.length} closed cut(s)`+(v.lines.length?`, ${v.lines.length} open line(s)`:'')+` · ${v.wIn.toFixed(3)} × ${v.hIn.toFixed(3)} in (${(v.wIn*25.4).toFixed(2)} × ${(v.hIn*25.4).toFixed(2)} mm)`
     +` · file units: ${v.hadUnits?v.unitName:'not set, read as inches'}`+(ig?` · ignored: ${ig}`:'');
 }
-window.I2D_IMPORT={isDxf,load,parse,importText,applyScale,restoreSize,summary,looksLikeDxf};
+window.I2D_IMPORT={isDxf,load,raster,parse,importText,applyScale,restoreSize,summary,looksLikeDxf};
 
 // UI: "Import DXF" source tab with its own picker + drop area
 const inp=$('dxfIn'); if(inp){

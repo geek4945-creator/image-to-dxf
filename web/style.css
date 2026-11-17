@@ -133,7 +133,7 @@ button.tabbtn.on{background:var(--tab);color:#fff;border-color:var(--tab)}
   .theme button{min-height:44px;min-width:56px;padding:6px 10px}
   main{display:flex;flex-direction:column;min-height:0}
   #panel{display:contents}
-  #s-src{order:1}#view{order:2}#s-proc{order:3}#s-size{order:4}#s-crop{order:5}#s-grid{order:6}#s-zones{order:7}#listPanel{order:8}#s-cut{order:9}#s-exp{order:10}
+  #s-src{order:1}#view{order:2}#s-proc{order:3}#s-size{order:4}#s-rot{order:4}#s-crop{order:5}#s-grid{order:6}#s-zones{order:7}#listPanel{order:8}#s-cut{order:9}#s-exp{order:10}
   #panel>section{background:var(--panel);padding:4px 14px 10px;border-bottom:1px solid var(--border)}
   #listPanel{border:0;border-bottom:1px solid var(--border);padding:4px 14px 10px}
   aside,#view{overflow:visible}
@@ -220,7 +220,7 @@ button.hlp{border:0;background:transparent;color:var(--accent);padding:0 4px;min
 body[data-tab=edit] #svg{cursor:crosshair}
 @media (max-width:820px){
   .tabbar button{min-height:44px;min-width:44px;font-size:15px;padding:6px 12px}
-  #s-src{order:1}#view,#foldView,#view3d{order:2}#s-edit,#s-frame,#s-layers,#s-fold,#s-3d,#s-hist{order:3}#s-proc{order:4}#s-size{order:5}#s-crop{order:6}#s-rescan{order:7}#s-merge{order:8}
+  #s-src{order:1}#view,#foldView,#view3d{order:2}#s-edit,#s-frame,#s-layers,#s-fold,#s-3d,#s-hist{order:3}#s-proc{order:4}#s-size{order:5}#s-rot{order:5}#s-crop{order:6}#s-rescan{order:7}#s-merge{order:8}
   #s-grid{order:9}#s-zones{order:10}#listPanel{order:11}#s-cut{order:12}#s-table{order:13}#s-exp{order:14}#s-reset{order:20}
   #foldView,#view3d{padding:8px 10px;overflow:visible}
   #view3d canvas{height:60vh}
@@ -229,3 +229,10 @@ body[data-tab=edit] #svg{cursor:crosshair}
 }
 @media (max-width:820px){.row>button.hlp{flex:none}}
 #dxfFmt,#lyOut,#fdImgMode,#v3Src{min-width:0;max-width:100%;flex:1 1 12em}
+
+/* b12: straighten / rotate */
+#rotGrid{position:absolute;inset:0;pointer-events:none;z-index:2;background-image:linear-gradient(to right,rgba(255,64,64,.45) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,64,64,.45) 1px,transparent 1px);background-size:40px 40px}
+#svg{transition:transform .05s linear}
+.lvl{stroke:#ff3b30;stroke-width:2px;vector-effect:non-scaling-stroke;pointer-events:none}
+.tool-level{cursor:crosshair}
+#s-frame select,#s-rot select{max-width:100%}

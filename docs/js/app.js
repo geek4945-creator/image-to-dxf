@@ -63,6 +63,7 @@ async function loadBlob(b){
   revokeImageURLs(); resetState();
   if(window.I2D_IMPORT) I2D_IMPORT.restoreSize();               // after a DXF import: the user's own size settings come back
   Object.assign(S,{id:'img'+(++S.seq),gray:r.gray,W:r.w,H:r.h,fullGray:r.gray,fullW:r.w,fullH:r.h,fullURL:url,imgURL:url});
+  if(window.I2D_ROT) I2D_ROT.newImage();                         // a new picture starts unrotated
   $('empty').style.display='none'; $('svg').style.display='block';
   syncSize(); renderCrop();
   setStatus(`Loaded ${r.w}×${r.h}px`+(r.w!==w0?` (downscaled from ${w0}×${h0})`:'')); await retrace(true);
@@ -123,6 +124,7 @@ function clearImage(){
   $('svg').innerHTML=''; $('svg').style.display='none'; $('empty').style.display='';
   lastFile=null; $('share').hidden=true; $('info').textContent=''; $('dxfCheck').textContent=''; window.__lastExport=null;
   if(window.I2D_IMPORT) I2D_IMPORT.restoreSize();
+  if(window.I2D_ROT) I2D_ROT.newImage();
   syncSize(); renderAll(); setStatus('Image cleared. Load an image to begin');
 }
 $('clearImg').onclick=clearImage;
