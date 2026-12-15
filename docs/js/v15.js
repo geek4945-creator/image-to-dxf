@@ -9,21 +9,21 @@ const unit=()=>$('unit').value;
 const num=(id,d=0)=>{ const v=parseFloat($(id).value); return isFinite(v)?v:d; };
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const API={backend:false};
-window.I2D15={V,API};
+window.I2D15={V,API};   // b13: shape helpers are exposed below (I2D15.shapes) for the Signs tab
 
 // ======================================================================= tabs
-const TABS=[['trace','Trace'],['edit','Edit'],['frame','Frame'],['layers','Layers'],['output','Table / Output'],['fold','Fold / Box'],['3d','3D Preview'],['history','History'],['all','All']];
+const TABS=[['trace','Trace'],['edit','Edit'],['frame','Frame'],['signs','Signs'],['layers','Layers'],['output','Table / Output'],['fold','Fold / Box'],['3d','3D Preview'],['history','History'],['all','All']];
 const MAP={'s-reset':'*','s-src':'trace layers fold history','s-proc':'trace layers fold','s-size':'trace output frame layers','s-crop':'trace',
   's-rot':'trace','s-rescan':'edit','s-merge':'edit','s-grid':'output','s-zones':'edit output','s-cut':'output','s-table':'output','s-exp':'trace output frame edit',
   's-edit':'edit','s-frame':'frame','s-layers':'layers','s-fold':'fold','s-3d':'3d','s-hist':'history',
   'view':'trace edit frame layers output history','toolRow':'trace output frame layers history','editRow':'edit','listPanel':'trace edit output',
-  'foldView':'fold','view3d':'3d'};
+  'foldView':'fold','view3d':'3d','s-signs':'signs','signView':'signs'};
 let curTab='trace';
 function tab(t){
   if(!TABS.some(x=>x[0]===t)) t='trace';
   const prev=curTab; curTab=t; document.body.dataset.tab=t;
-  Object.entries(MAP).forEach(([id,v])=>{ const el=$(id); if(el) el.classList.toggle('tabhide',!((t==='all'&&!/^(foldView|view3d)$/.test(id))||v==='*'||v.split(' ').includes(t))); });
-  const own={edit:'s-edit',frame:'s-frame',layers:'s-layers',fold:'s-fold','3d':'s-3d',history:'s-hist'}[t];
+  Object.entries(MAP).forEach(([id,v])=>{ const el=$(id); if(el) el.classList.toggle('tabhide',!((t==='all'&&!/^(foldView|view3d|signView|s-signs)$/.test(id))||v==='*'||v.split(' ').includes(t))); });
+  const own={edit:'s-edit',frame:'s-frame',layers:'s-layers',fold:'s-fold','3d':'s-3d',history:'s-hist',signs:'s-signs'}[t];
   const sb=$('s-reset')&&$('s-reset').parentNode; if(sb&&!tab.orig) tab.orig=[...sb.children];
   if(t==='all'&&tab.orig) tab.orig.forEach(n=>sb.appendChild(n));                                  // classic order
   if(own&&$(own)&&$('s-reset')&&$('s-reset').parentNode===$(own).parentNode) $('s-reset').after($(own));   // the tab's own panel first
@@ -31,6 +31,7 @@ function tab(t){
   if(t==='edit'&&!/^e-/.test(S.tool)) setTool('e-select');
   else if(t!=='edit'&&t!=='all'&&/^e-/.test(S.tool)) setTool('contour');
   if(t==='3d') load3d();
+  if(t==='signs'&&window.I2D_SIGNS) I2D_SIGNS.show();
   if(t==='fold'&&window.I2D_FOLD) I2D_FOLD.update();
   if(t==='layers') scheduleLayers();
   if(t==='history') histRender();
@@ -192,6 +193,7 @@ function resetDefaults(skipConfirm){
   curUnit='mm'; applyUnitDefaults('in'); tblLoad(); $('mergeTol').value=0.01; $('mergeTol').dataset.last='0.01';
   refreshDependents(); S.vb=null; zoomUser=false;
   if(window.I2D_FOLD) I2D_FOLD.reset();
+  if(window.I2D_SIGNS) I2D_SIGNS.reset();                   // b13: the Signs tab goes back to its starting design too
   if(S.vec&&window.I2D_IMPORT) I2D_IMPORT.applyScale();      // an imported DXF stays at its real (1:1) size
   if(window.I2D_ROT&&S.gray&&I2D_ROT.pending()){ I2D_ROT.fromInputs().then(()=>setStatus('Settings reset to defaults · rotation reset')); return true; }   // b12: the reset also undoes a rotation (that re-traces)
   syncSize(); if(S.gray) retrace(false); else renderAll();
@@ -715,6 +717,7 @@ document.querySelectorAll('#s-edit input, #s-edit select').forEach(el=>el.addEve
 load15(); addHelp(); frameUi();
 $('unit').addEventListener('input',()=>{ frCache.key=null; save15(); if(curTab==='layers') scheduleLayers(); });
 tab(LS.get('i2d.tab','trace'));
+window.I2D15.shapes={baseShape,fillet,offsetRing,regular,ccw,dedupe};
 window.__i2d=Object.assign(window.__i2d||{},{tab,reset:resetDefaults,version:V,frame:frameGeom,layers:()=>LY});
 detectBackend();
 setTimeout(()=>checkUpdate(false),4000);

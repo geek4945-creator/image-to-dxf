@@ -17,6 +17,14 @@ def test_ui_routes():
     assert c.get("/v1").status_code in (301, 302, 308)
 
 
+def test_signs_assets_served():
+    """b13: the Signs tab (own scripts, bundled fonts, licences) is served by the Windows app too."""
+    for u in ("/js/signs.js", "/js/signart.js", "/js/signfonts.js", "/js/opentype.min.js", "/fonts/README.txt", "/fonts/OFL-archivoblack.txt"):
+        r = c.get(u); assert r.status_code == 200 and len(r.data) > 200, u
+    assert b'id="s-signs"' in c.get("/").data
+    assert json.loads(c.get("/version.json").data)["build"].endswith("b13")
+
+
 def test_version_and_settings():
     v = c.get("/api/version").get_json()
     assert v["backend"] and v["build"] and v["history_dir"].endswith("history")

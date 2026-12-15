@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <script>(function(){try{var t=localStorage.getItem('i2d-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <title>Image → DXF cut file (browser edition)</title>
-<link rel="stylesheet" href="style.css?v=1.5.0-b12">
+<link rel="stylesheet" href="style.css?v=1.5.0-b13">
 </head><body>
 <header><h1>Image → DXF</h1><span class="badge" title="Nothing is uploaded: all processing happens in this browser tab.">runs 100% in your browser</span><span id="status" class="status" role="status" aria-live="polite">Load an image to begin</span>
 <div class="theme" id="themeSwitch" role="group" aria-label="Color theme"><button data-theme="light">Light</button><button data-theme="dark">Dark</button><button data-theme="auto" class="on">Auto</button></div>
@@ -299,6 +299,56 @@
     <p class="note">Drag to orbit, wheel or pinch to zoom. Lightweight built-in renderer (no downloads); loaded only when this tab is opened.</p>
     <div id="v3Note" class="note"></div>
   </section>
+  <section id="s-signs">
+    <h2>Signs <small>(sign &amp; plaque generator)</small></h2>
+    <p class="note">Pick a design, type your text, set the size in inches and download the cut file. Letter centres (O, A, B, D, P, R, 4, 6, 8, 9, 0 …) are held in by small bridges so they don't fall out. Add your own DXF or picture art as layers.</p>
+    <div class="row">Units <select id="sgUnit" aria-label="Units"><option value="in">inches (in)</option><option value="mm">millimetres (mm)</option></select></div>
+    <h3>Design gallery</h3>
+    <div id="sgGallery" class="sggal" role="list" aria-label="Design gallery"></div>
+    <h3>Text</h3>
+    <div id="sgLines"></div>
+    <div class="row"><button id="sgAddLine" type="button">+ Add line</button><label class="row"><input id="sgCaps" type="checkbox"> ALL CAPS</label></div>
+    <div class="row">Font <select id="sgFont" aria-label="Sign font"></select></div>
+    <div class="row">Align <select id="sgAlign" aria-label="Text alignment"><option value="center" selected>centre</option><option value="left">left</option><option value="right">right</option></select></div>
+    <div class="row"><label>Letter spacing <input id="sgLs" type="number" class="n50" min="-20" max="100" step="1" value="0" inputmode="decimal"> %</label><label>Line spacing <input id="sgLsp" type="number" class="n50" min="40" max="300" step="5" value="100" inputmode="decimal"> %</label></div>
+    <div class="row">Text size <select id="sgFit" aria-label="Text size mode"><option value="auto" selected>auto-fit to the sign</option><option value="fixed">fixed letter height</option></select></div>
+    <div class="row" id="sgCapRow" hidden><label>Letter height <input id="sgCap" type="number" class="n70 len" min="0.05" step="any" value="2" inputmode="decimal"> <span class="u">in</span></label></div>
+    <div class="row"><label>Move text X <input id="sgTx" type="number" class="n70 len" step="any" value="0" inputmode="decimal"></label><label>Y <input id="sgTy" type="number" class="n70 len" step="any" value="0" inputmode="decimal"></label> <span class="u">in</span></div>
+    <label class="row"><input id="sgCurve" type="checkbox"> Curve line 1 along the top (arch plate)</label>
+    <h3>Plate</h3>
+    <div class="row">Style <select id="sgStyle" aria-label="Plate style"><option value="cut" selected>cut-out letters in a solid plate</option><option value="raised">raised letters joined by a rail (no plate)</option></select></div>
+    <div class="row">Shape <select id="sgShape" aria-label="Plate shape"></select></div>
+    <div class="row">Size by <select id="sgBy" aria-label="Size by"><option value="both" selected>width and height</option><option value="width">width (height follows the text)</option><option value="height">height (width follows the text)</option></select></div>
+    <div class="row sizerow"><label>Width <input id="sgW" type="number" class="n70 len" min="0.5" step="any" value="14" inputmode="decimal"></label><label>Height <input id="sgH" type="number" class="n70 len" min="0.5" step="any" value="6" inputmode="decimal"></label> <span class="u">in</span></div>
+    <div class="row"><label>Margin <input id="sgMargin" type="number" class="n70 len" min="0" step="any" value="0.5" inputmode="decimal"> <span class="u">in</span></label></div>
+    <div class="row" id="sgCornerRow"><label>Corner radius <input id="sgCorner" type="number" class="n70 len" min="0" step="any" value="0.5" inputmode="decimal"> <span class="u">in</span></label></div>
+    <div class="row" id="sgRiseRow" hidden><label>Arch rise <input id="sgRise" type="number" class="n70 len" min="0.1" step="any" value="3" inputmode="decimal"> <span class="u">in</span></label></div>
+    <div class="row" id="sgRailRow" hidden><label>Rail thickness <input id="sgRail" type="number" class="n50" min="8" max="80" step="1" value="30" inputmode="decimal"> % of letter height</label></div>
+    <h3>Letter centres</h3>
+    <div class="row">Centres of O, A, B … <select id="sgBridge" aria-label="Letter centres"><option value="auto" selected>keep with bridges (stencil style)</option><option value="drop">let them drop out</option></select></div>
+    <div class="row"><label>Bridge width <input id="sgBw" type="number" class="n70 len" min="0.01" step="any" value="0.125" inputmode="decimal"> <span class="u">in</span></label>
+      <label>Bridges per centre <select id="sgBn" aria-label="Bridges per centre"><option value="1" selected>1</option><option value="2">2</option></select></label></div>
+    <div id="sgBorderBox"><h3>Border</h3>
+    <div class="row">Pattern <select id="sgBorder" aria-label="Border pattern"><option value="none" selected>none</option><option value="line">dashed line</option><option value="rope">rope</option><option value="wire">barbed wire</option><option value="dots">dots</option><option value="stars">stars</option></select></div>
+    <div class="row"><label>Inset <input id="sgBInset" type="number" class="n70 len" min="0.05" step="any" value="0.35" inputmode="decimal"> <span class="u">in</span></label><label>Thickness <input id="sgBSize" type="number" class="n70 len" min="0.02" step="any" value="0.14" inputmode="decimal"> <span class="u">in</span></label></div></div>
+    <div id="sgMountBox"><h3>Mounting holes</h3>
+    <div class="row">Holes <select id="sgMount" aria-label="Mounting holes"><option value="none" selected>none</option><option value="top2">2 (top corners)</option><option value="side2">2 (left and right)</option><option value="four">4 (corners)</option></select></div>
+    <div class="row"><label>Diameter <input id="sgMDia" type="number" class="n70 len" min="0.05" step="any" value="0.375" inputmode="decimal"> <span class="u">in</span></label><label>Inset <input id="sgMInset" type="number" class="n70 len" min="0.1" step="any" value="0.5" inputmode="decimal"> <span class="u">in</span></label></div></div>
+    <h3>Layers: decorations &amp; imported art</h3>
+    <div class="row">Add <select id="sgAddMotif" aria-label="Decoration"></select><button id="sgAddBtn" type="button">Add decoration</button></div>
+    <div class="row"><label class="filebtn">Import DXF layer(s)…<input id="sgImpDxf" type="file" accept=".dxf,.DXF,application/dxf" multiple hidden></label>
+      <label class="filebtn">Import picture…<input id="sgImpImg" type="file" accept="image/*" hidden></label><button id="sgImpEd" type="button">From Trace tab</button></div>
+    <label class="row"><input id="sgImgInv" type="checkbox" checked> Pictures: dark parts become the shapes</label>
+    <div id="sgItems" class="sgitems"></div>
+    <h3>Save &amp; export</h3>
+    <div class="row">DXF format <select id="sgFmt" aria-label="DXF format"><option value="r2000" selected>Current: R2000, LWPOLYLINE</option><option value="torchmate">TorchMate-friendly (R12, closed POLYLINE, one CUT layer)</option><option value="r12">R12 compatible (POLYLINE)</option></select></div>
+    <div class="row"><button id="sgDl" type="button" class="primary">Download DXF</button><button id="sgSend" type="button" class="primary alt">Send to editor</button></div>
+    <div class="row"><input id="sgPresetName" type="text" maxlength="40" placeholder="Name this design" aria-label="Design name"><button id="sgPSave" type="button">Save design</button></div>
+    <div class="row"><select id="sgPSel" aria-label="Saved designs"></select><button id="sgPLoad" type="button">Load</button><button id="sgPDel" type="button">Delete</button></div>
+    <div class="row"><button id="sgPExp" type="button">Save to file…</button><label class="filebtn">Load from file…<input id="sgPImp" type="file" accept=".json,application/json" hidden></label></div>
+    <div class="row"><button id="sgReset" type="button">Reset the Signs tab</button></div>
+    <div id="sgNote" class="note" aria-live="polite"></div>
+  </section>
   <section id="s-hist">
     <h2>History</h2>
     <p class="note" id="histWhere">Images you open are saved on this device with their settings.</p>
@@ -338,6 +388,7 @@
   <div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg><div id="rotGrid" hidden></div><div id="empty">No image loaded</div></div>
 </section>
 <section id="foldView" class="sideview"><div class="toolbar"><b>Flat pattern</b> <span id="fdInfo" class="note"></span></div><div class="fdwrap"><svg id="fdSvg" xmlns="http://www.w3.org/2000/svg"></svg></div><div id="fdMath" class="fdmath"></div></section>
+<section id="signView" class="sideview"><div class="toolbar"><b>Sign preview</b> <span id="sgInfo" class="note"></span></div><div class="fdwrap sgwrap"><svg id="sgSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sign preview"></svg></div></section>
 <section id="view3d" class="sideview"><canvas id="c3d"></canvas></section>
 <aside id="listPanel">
   <h2>Contours <small id="selCount"></small></h2>
@@ -345,14 +396,16 @@
   <ul id="list"></ul>
 </aside>
 </main>
-<script src="js/theme.js?v=1.5.0-b12"></script>
-<script src="js/polygon-clipping.umd.min.js?v=1.5.0-b12"></script>
-<script src="js/trace.js?v=1.5.0-b12"></script>
-<script src="js/dxf.js?v=1.5.0-b12"></script>
-<script src="js/app.js?v=1.5.0-b12"></script>
-<script src="js/dxfimport.js?v=1.5.0-b12"></script>
-<script src="js/rotate.js?v=1.5.0-b12"></script>
-<script src="js/version.js?v=1.5.0-b12"></script>
-<script src="js/v15.js?v=1.5.0-b12"></script>
-<script src="js/fold.js?v=1.5.0-b12"></script>
+<script src="js/theme.js?v=1.5.0-b13"></script>
+<script src="js/polygon-clipping.umd.min.js?v=1.5.0-b13"></script>
+<script src="js/trace.js?v=1.5.0-b13"></script>
+<script src="js/dxf.js?v=1.5.0-b13"></script>
+<script src="js/app.js?v=1.5.0-b13"></script>
+<script src="js/dxfimport.js?v=1.5.0-b13"></script>
+<script src="js/rotate.js?v=1.5.0-b13"></script>
+<script src="js/version.js?v=1.5.0-b13"></script>
+<script src="js/v15.js?v=1.5.0-b13"></script>
+<script src="js/fold.js?v=1.5.0-b13"></script>
+<script src="js/signart.js?v=1.5.0-b13"></script>
+<script src="js/signs.js?v=1.5.0-b13"></script>
 </body></html>

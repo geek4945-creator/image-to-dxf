@@ -81,3 +81,14 @@ Uploads capped at 25 MB; images >60 MP rejected; working resolution capped at 25
 - Images are held in server memory (last 30); single-process dev server (Flask), no auth.
 - Clipping treats each contour independently (a hole ring clipped to an area becomes its own closed outline); region/contour tests are geometric.
 - Selection "In area" button uses bounding boxes in the browser; the server does the exact intersection on export.
+
+## Signs tab (build 1.5.0-b13)
+
+A separate **Signs** tab builds name signs, address plaques, ranch / gate arches, family "established" signs, business-logo plates and raised-letter signs:
+text (multi-line, per-line size / weight / font, curved line on arch plates), a gallery of ready-made designs, plate shapes, stencil bridges for letter centres
+(O, A, B, D, P, R, 4, 6, 8, 9, 0 ...), borders (dashed, rope, barbed wire, dots, stars), mounting holes, built-in decorations and **imported layers**
+(DXF files or traced pictures that can be moved, scaled, rotated, mirrored, reordered and welded into, cut out of, or kept apart from the plate).
+Download as DXF (R2000 / TorchMate R12 / R12) or **Send to editor** to use the Edit / tabs / table-pass tools.
+
+Fonts (all SIL Open Font License 1.1, licence texts in `docs/fonts/`): Archivo Black, Alfa Slab One, Anton, Rye, Lobster, Saira Stencil One, Stardos Stencil Bold.
+Glyph outlines are read with opentype.js (MIT, `docs/js/opentype.LICENSE.txt`). Everything is local - no CDN.
