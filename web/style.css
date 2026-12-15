@@ -259,3 +259,4 @@ body[data-tab=edit] #svg{cursor:crosshair}
   #s-signs{order:3}#signView{order:2;padding:8px 10px;overflow:visible}.sgwrap,#sgSvg{min-height:240px}
   .sgcard{min-height:44px}.sgitem button,.sgline button:not(.hlp){min-width:44px;min-height:44px}
 }
+.sgline .sgs{width:68px}#sgLs,#sgLsp{width:64px}#sgCap,#sgTx,#sgTy{width:74px}
